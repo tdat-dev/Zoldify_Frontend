@@ -50,6 +50,7 @@ export function CategoryTiles({ categories }: { categories: any[] }) {
       <ul className="grid flex-1 auto-rows-fr grid-cols-3 sm:grid-cols-4 lg:grid-cols-5">
         {categories.map((cat) => {
           const count = Number(cat.product_count ?? cat.productCount);
+          const customImage = typeof cat.image === 'string' ? cat.image.trim() : '';
           const art = categoryArt(cat.slug);
           return (
             <Tile
@@ -58,10 +59,12 @@ export function CategoryTiles({ categories }: { categories: any[] }) {
               label={catName(cat)}
               sub={Number.isFinite(count) && count > 0 ? t('itemCount', { count }) : null}
             >
-              {art ? (
+              {customImage ? (
+                <FallbackDisc image={customImage} letter={String(catName(cat) || '?')} />
+              ) : art ? (
                 <TileArt src={art} />
               ) : (
-                <FallbackDisc image={cat.image} letter={String(catName(cat) || '?')} />
+                <FallbackDisc image={undefined} letter={String(catName(cat) || '?')} />
               )}
             </Tile>
           );

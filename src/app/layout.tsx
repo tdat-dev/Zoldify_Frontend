@@ -12,6 +12,7 @@ import { SITE_URL } from "@/lib/config";
 import { AuthProvider } from "@/context/AuthContext";
 import { FirebaseConfigProvider } from "@/context/FirebaseConfigContext";
 import { readFirebaseConfig } from "@/lib/firebase-config";
+import { getPublicSettings } from "@/lib/server-api";
 import { CartProvider } from "@/context/CartContext";
 import { ToastProvider } from "@/components/Toast";
 
@@ -45,9 +46,16 @@ const beVietnamPro = Be_Vietnam_Pro({
  * Anh — và thẻ chia sẻ là thứ người CHƯA vào site nhìn thấy đầu tiên.
  */
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("meta");
-  const title = t("title");
-  const description = t("description");
+  const [t, settingsRes] = await Promise.all([
+    getTranslations("meta"),
+    getPublicSettings(),
+  ]);
+  const pub = settingsRes.status === "ok" ? settingsRes.data : {};
+  const siteName = pub.site_name?.trim() || "Zoldify";
+  const title = pub.site_name?.trim()
+    ? `${pub.site_name.trim()}${pub.site_description?.trim() ? ` - ${pub.site_description.trim()}` : ""}`
+    : t("title");
+  const description = pub.site_description?.trim() || t("description");
   // Do middleware đặt. Trang bảo trì đi qua rewrite nên không có, và cũng không
   // cần: nó không phải trang để index.
   const canonical = headers().get("x-canonical-path");
@@ -60,12 +68,12 @@ export async function generateMetadata(): Promise<Metadata> {
     title: {
       default: title,
       // Trang con đặt title riêng sẽ tự nối đuôi thương hiệu, không phải lặp tay.
-      template: "%s | Zoldify",
+      template: `%s | ${siteName}`,
     },
     description,
     openGraph: {
       type: "website",
-      siteName: "Zoldify",
+      siteName,
       title,
       description,
       images: [{ url: "/media/og.jpg", width: 1200, height: 630, alt: title }],
@@ -89,6 +97,8 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
   const tc = await getTranslations("meta");
+  const settingsRes = await getPublicSettings();
+  const publicSettings = settingsRes.status === "ok" ? settingsRes.data : {};
   // Doc bien moi truong o DAY: layout la server component nen process.env co
   // that. Truyen xuong client duoi dang prop, nho vay ba bien Firebase
   // khong can tien to NEXT_PUBLIC_. Xem lib/firebase-config.ts.
@@ -113,7 +123,7 @@ export default async function RootLayout({
                   {/* AnnounceBar dựng ở ĐÂY (phía server) rồi mới đưa xuống: nó
                     là server component async, import thẳng vào SiteChrome sẽ
                     làm trắng mọi trang không-phải-auth. */}
-                  <SiteChrome announce={<AnnounceBar />}>{children}</SiteChrome>
+                  <SiteChrome announce={<AnnounceBar />} publicSettings={publicSettings}>{children}</SiteChrome>
                   {/* Trợ lý mua hàng: tự ẩn khi backend chưa bật (prod). */}
                   <AssistantLauncher />
                 </ToastProvider>
