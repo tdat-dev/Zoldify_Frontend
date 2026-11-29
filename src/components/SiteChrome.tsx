@@ -78,9 +78,11 @@ function useScrollTopOnNavigate(pathname: string) {
 export function SiteChrome({
   children,
   announce,
+  publicSettings,
 }: {
   children: ReactNode;
   announce: ReactNode;
+  publicSettings?: Record<string, string>;
 }) {
   const pathname = usePathname();
   const isAuth = ROUTE_AUTH.includes(pathname);
@@ -114,7 +116,7 @@ export function SiteChrome({
       <main id="main" className="flex-1">
         {children}
       </main>
-      <Footer />
+      <Footer publicSettings={publicSettings} />
     </div>
   );
 }

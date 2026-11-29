@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Mail, Home, Search, Plus, MessageSquare, User } from 'lucide-react';
+import { Mail, Phone, MapPin, Globe, Home, Search, Plus, MessageSquare, User } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 // `latest` trỏ tới bản phát hành mới nhất, nên ra bản app mới không phải sửa web.
@@ -11,9 +11,14 @@ import { usePathname } from 'next/navigation';
 const LINK_APP_ANDROID =
   'https://github.com/tdat-dev/Zoldify_Mobile/releases/latest/download/Zoldify.apk';
 
-export default function Footer() {
+export default function Footer({ publicSettings }: { publicSettings?: Record<string, string> }) {
   const t = useTranslations('footer');
   const pathname = usePathname();
+  const contactEmail = publicSettings?.contact_email?.trim() || 'admin@zoldify.com';
+  const contactPhone = publicSettings?.contact_phone?.trim() || '';
+  const contactAddress = publicSettings?.contact_address?.trim() || '';
+  const contactFacebook = publicSettings?.contact_facebook?.trim() || '';
+  const contactZalo = publicSettings?.contact_zalo?.trim() || '';
 
   return (
     <>
@@ -51,11 +56,35 @@ export default function Footer() {
               <h3 className="font-bold text-small text-ink mb-4 uppercase tracking-wide">{t('contact')}</h3>
               <ul className="space-y-3 text-small text-ink">
                 <li className="flex items-center gap-3">
-                  <Mail className="w-4 h-4 text-ink" aria-hidden="true" />
-                  <a href="mailto:admin@zoldify.com" className="inline-block py-1 hover:text-brand transition-colors">admin@zoldify.com</a>
+                  <Mail className="w-4 h-4 shrink-0 text-ink" aria-hidden="true" />
+                  <a href={`mailto:${contactEmail}`} className="inline-block py-1 hover:text-brand transition-colors">{contactEmail}</a>
                 </li>
+                {contactPhone && (
+                  <li className="flex items-center gap-3">
+                    <Phone className="w-4 h-4 shrink-0 text-ink" aria-hidden="true" />
+                    <a href={`tel:${contactPhone.replace(/\s+/g, '')}`} className="inline-block py-1 hover:text-brand transition-colors">{contactPhone}</a>
+                  </li>
+                )}
+                {contactAddress && (
+                  <li className="flex items-center gap-3">
+                    <MapPin className="w-4 h-4 shrink-0 text-ink" aria-hidden="true" />
+                    <span className="inline-block py-1">{contactAddress}</span>
+                  </li>
+                )}
+                {contactFacebook && (
+                  <li className="flex items-center gap-3">
+                    <Globe className="w-4 h-4 shrink-0 text-ink" aria-hidden="true" />
+                    <a href={contactFacebook} target="_blank" rel="noopener noreferrer" className="inline-block py-1 hover:text-brand transition-colors">Facebook</a>
+                  </li>
+                )}
+                {contactZalo && (
+                  <li className="flex items-center gap-3">
+                    <MessageSquare className="w-4 h-4 shrink-0 text-ink" aria-hidden="true" />
+                    <a href={contactZalo} target="_blank" rel="noopener noreferrer" className="inline-block py-1 hover:text-brand transition-colors">Zalo</a>
+                  </li>
+                )}
                 <li className="flex items-center gap-3">
-                  <MessageSquare className="w-4 h-4 text-ink" aria-hidden="true" />
+                  <MessageSquare className="w-4 h-4 shrink-0 text-ink" aria-hidden="true" />
                   <Link href="/chat" className="inline-block py-1 hover:text-brand transition-colors">{t('chatSeller')}</Link>
                 </li>
               </ul>
@@ -67,7 +96,7 @@ export default function Footer() {
           <div className="text-center text-small text-ink">
             <p>{t('rights', { year: new Date().getFullYear() })}</p>
             <p className="mt-1">{t('region')}</p>
-            <p className="mt-1">{t('email', { email: 'admin@zoldify.com' })}</p>
+            <p className="mt-1">{t('email', { email: contactEmail })}</p>
           </div>
         </div>
       </footer>

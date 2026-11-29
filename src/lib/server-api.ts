@@ -48,14 +48,59 @@ async function apiGet<T>(
   }
 }
 
+// Bộ nhớ tạm ngắn (5s) kèm gộp lượt gọi song song cho danh sách sản phẩm theo
+// danh mục: tránh Next Data Cache trả bản cũ (stale-while-revalidate) chứa hàng
+// vừa bán hết, nhưng vẫn gộp 100 request đồng thời thành 1 lượt gọi API.
+const FRESH_TTL_MS = 5_000;
+const freshCache = new Map<string, { value: ApiResult<any>; until: number }>();
+const freshInflight = new Map<string, Promise<ApiResult<any>>>();
+
+async function apiGetFresh<T>(
+  path: string,
+  notFoundStatuses = [404],
+): Promise<ApiResult<T>> {
+  const now = Date.now();
+  const hit = freshCache.get(path);
+  if (hit && hit.until > now) return hit.value as ApiResult<T>;
+
+  const pending = freshInflight.get(path);
+  if (pending) return pending as Promise<ApiResult<T>>;
+
+  const req = (async (): Promise<ApiResult<T>> => {
+    try {
+      const res = await fetch(`${SERVER_API_URL}${path}`, {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (notFoundStatuses.includes(res.status)) return { status: 'not_found' };
+      if (!res.ok) return { status: 'error' };
+      const json = await res.json();
+      const result: ApiResult<T> = { status: 'ok', data: (json?.data ?? json) as T };
+      freshCache.set(path, { value: result, until: Date.now() + FRESH_TTL_MS });
+      return result;
+    } catch {
+      return { status: 'error' };
+    } finally {
+      freshInflight.delete(path);
+    }
+  })();
+
+  freshInflight.set(path, req);
+  return req;
+}
+
 export type Page<T = any> = { result: T[]; meta: any };
 
 // cache(): generateMetadata và trang cùng gọi một hàm trong một lượt render.
 // fetch có `signal` thì React không tự gộp, nên phải gộp ở đây.
 export const getProduct = cache((id: number) => apiGet<any>(`/products/${id}`));
 
+export const getPublicSettings = cache(() =>
+  apiGet<Record<string, string>>('/settings/public', 30),
+);
+
 export const getCategoryBySlug = cache((slug: string) =>
-  apiGet<any>(`/categories/slug/${encodeURIComponent(slug)}`, 300),
+  apiGet<any>(`/categories/slug/${encodeURIComponent(slug)}`, 30),
 );
 
 /**
@@ -68,7 +113,7 @@ export const getCategoryBySlug = cache((slug: string) =>
 let lastCategorySlugs: Set<string> | null = null;
 
 export const isKnownCategory = cache(async (slug: string) => {
-  const list = await apiGet<Page>('/categories?pageSize=100', 300);
+  const list = await apiGet<Page>('/categories?pageSize=100', 30);
   if (list.status === 'ok') {
     lastCategorySlugs = new Set(list.data.result.map((c) => c.slug));
   }
@@ -76,7 +121,7 @@ export const isKnownCategory = cache(async (slug: string) => {
 });
 
 export const getCategoryProducts = cache((categoryId: number) =>
-  apiGet<Page>(`/products?current=1&pageSize=24&sort=newest&category_id=${categoryId}`),
+  apiGetFresh<Page>(`/products?current=1&pageSize=24&sort=newest&category_id=${categoryId}`),
 );
 
 // API trả 400 chứ không phải 404 khi không có shop.
@@ -102,7 +147,7 @@ export const getLandingPage = cache((slug: string, facet: string) =>
 /** Dữ liệu trang chủ. Phần nào lỗi thì để null, client tự tải phần đó. */
 export async function getHomeData() {
   const [categories, newest, ...bands] = await Promise.all([
-    apiGet<Page>('/categories?pageSize=100', 300),
+    apiGet<Page>('/categories?pageSize=100', 30),
     apiGet<Page>('/products?current=1&pageSize=24&sort=newest'),
     ...BANDS.map((b) =>
       apiGet<Page>(`/products?current=1&pageSize=4&sort=newest&${b.qs}`),

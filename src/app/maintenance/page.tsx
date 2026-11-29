@@ -1,6 +1,7 @@
 import React from 'react';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { Wrench } from 'lucide-react';
+import { getPublicSettings } from '@/lib/server-api';
 
 /**
  * Trang bảo trì.
@@ -15,8 +16,14 @@ import { Wrench } from 'lucide-react';
  * hàng loạt: bản đồ chuyển đổi giả định mọi nền đều sáng, và trang này là ngoại
  * lệ duy nhất nên không ai để ý.
  */
-export default function MaintenancePage() {
-  const t = useTranslations('errors');
+export default async function MaintenancePage() {
+  const [t, settingsRes] = await Promise.all([
+    getTranslations('errors'),
+    getPublicSettings(),
+  ]);
+  const contactEmail =
+    (settingsRes.status === 'ok' ? settingsRes.data.contact_email?.trim() : '') ||
+    'admin@zoldify.com';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-chrome px-6 py-20">
@@ -31,8 +38,8 @@ export default function MaintenancePage() {
 
         <p className="mt-8 text-small text-white/50">
           {t('maintenanceContact')}{' '}
-          <a href="mailto:admin@zoldify.com" className="text-white/80 underline hover:text-white">
-            admin@zoldify.com
+          <a href={`mailto:${contactEmail}`} className="text-white/80 underline hover:text-white">
+            {contactEmail}
           </a>
         </p>
       </div>
