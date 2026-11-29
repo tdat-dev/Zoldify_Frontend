@@ -94,7 +94,7 @@ export function ItemStrip({
         )}
       </div>
 
-      <ul className={`grid gap-x-4 gap-y-5 ${GRID_COLS}`}>
+      <ul className={`grid gap-x-3 gap-y-4 ${GRID_COLS}`}>
         {items.map((item, i) => (
           <li key={item.id} className={collapsed ? gateClass(i) : undefined}>
             <ItemTile item={item} size="md" />
