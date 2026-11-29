@@ -132,7 +132,6 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  min-height: 2.7em;
 }
 
 /* Nhịp vào của hero. CHỈ dịch chuyển, KHÔNG dùng opacity: nếu animation không
