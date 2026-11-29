@@ -60,7 +60,13 @@ export function CategoryTiles({ categories }: { categories: any[] }) {
               sub={Number.isFinite(count) && count > 0 ? t('itemCount', { count }) : null}
             >
               {customImage ? (
-                <FallbackDisc image={customImage} letter={String(catName(cat) || '?')} />
+                <img
+                  src={imageUrl(customImage, 400)}
+                  alt=""
+                  loading="lazy"
+                  draggable={false}
+                  className="h-16 w-16 select-none object-contain mix-blend-multiply transition-transform duration-200 ease-out group-hover:-translate-y-0.5"
+                />
               ) : art ? (
                 <TileArt src={art} />
               ) : (
