@@ -1,6 +1,9 @@
-import React from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Wrench } from 'lucide-react';
+import { settingService } from '@/services/setting.service';
 
 /**
  * Trang bảo trì.
@@ -17,6 +20,18 @@ import { Wrench } from 'lucide-react';
  */
 export default function MaintenancePage() {
   const t = useTranslations('errors');
+  const [contactEmail, setContactEmail] = useState('admin@zoldify.com');
+
+  useEffect(() => {
+    settingService
+      .getPublic()
+      .then((res) => {
+        const data = res?.data?.data ?? res?.data;
+        const email = data?.contact_email?.trim();
+        if (email) setContactEmail(email);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-chrome px-6 py-20">
@@ -31,8 +46,8 @@ export default function MaintenancePage() {
 
         <p className="mt-8 text-small text-white/50">
           {t('maintenanceContact')}{' '}
-          <a href="mailto:admin@zoldify.com" className="text-white/80 underline hover:text-white">
-            admin@zoldify.com
+          <a href={`mailto:${contactEmail}`} className="text-white/80 underline hover:text-white">
+            {contactEmail}
           </a>
         </p>
       </div>
