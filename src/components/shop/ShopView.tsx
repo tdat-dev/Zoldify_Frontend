@@ -100,12 +100,19 @@ export function ShopView({
         setShop(shopData);
 
         if (sellerId) {
-          const prodRes = await http.get(`/shop/${sellerId}/products`);
-          setProducts(prodRes.data?.data?.result || []);
+          const isViewingOwnShop = isAuthenticated && currentUser?.id === sellerId;
+          const prodRes = isViewingOwnShop
+            ? await productService.getMine(1, 50)
+            : await http.get(`/shop/${sellerId}/products`);
+          setProducts((prodRes.data as any)?.data?.result || []);
         } else if (shopData?.id) {
-          const sid = shopData.user?.id || shopData.id;
-          const prodRes = await http.get(`/shop/${sid}/products`);
-          setProducts(prodRes.data?.data?.result || []);
+          // Shop của chính mình: dùng /products/mine để hiện cả tin bán hết (stock = 0) cho chủ shop tăng kho.
+          const prodRes = await productService.getMine(1, 50);
+          const mineData = (prodRes.data as any)?.data;
+          setProducts(mineData?.result || []);
+          if (typeof mineData?.meta?.total === 'number' && !shopData.productCount) {
+            setShop((prev) => (prev ? { ...prev, productCount: mineData.meta.total } : prev));
+          }
         }
 
         // Load follow status
@@ -127,7 +134,7 @@ export function ShopView({
       }
     }
     load();
-  }, []);
+  }, [targetSellerId, isAuthenticated, currentUser?.id]);
 
   useEffect(() => {
     async function checkFollow() {
@@ -416,7 +423,12 @@ function ShopStockEditor({
     onLocalChange(newStock);
     setSaving(true);
     try {
-      await productService.updateStock(productId, newStock);
+      const res = await productService.updateStock(productId, newStock, prev);
+      const updated = (res.data as any)?.data ?? res.data;
+      if (updated && typeof updated.stock === 'number') {
+        setStock(updated.stock);
+        onLocalChange(updated.stock);
+      }
     } catch (err: any) {
       const msg = err.response?.data?.message || t('stockFailed');
       setStock(prev);
