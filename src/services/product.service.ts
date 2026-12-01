@@ -28,6 +28,11 @@ export const productService = {
       params: { seller_id: sellerId, current: currentPage, pageSize: limit },
     });
   },
+  getMine(currentPage = 1, limit = 20) {
+    return http.get<ApiResponse<Paginated<Product>>>('/products/mine', {
+      params: { current: currentPage, pageSize: limit },
+    });
+  },
   getOne(id: number) {
     return http.get<ApiResponse<Product>>(`/products/${id}`);
   },
@@ -37,8 +42,11 @@ export const productService = {
   update(id: number, data: Partial<CreateProductDto>) {
     return http.patch<ApiResponse<Product>>(`/products/${id}`, data);
   },
-  updateStock(id: number, stock: number) {
-    return http.patch<ApiResponse<Product>>(`/products/${id}/stock`, { stock });
+  updateStock(id: number, stock: number, expectedStock?: number) {
+    return http.patch<ApiResponse<Product>>(`/products/${id}/stock`, {
+      stock,
+      ...(expectedStock !== undefined ? { expected_stock: expectedStock } : {}),
+    });
   },
   remove(id: number) {
     return http.delete<ApiResponse<unknown>>(`/products/${id}`);

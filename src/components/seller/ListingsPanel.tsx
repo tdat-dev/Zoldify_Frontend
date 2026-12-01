@@ -37,7 +37,7 @@ export function ListingsPanel() {
       if (!user) return;
       setState('loading');
       try {
-        const res = await productService.getBySeller(user.id, page, 20);
+        const res = await productService.getMine(page, 20);
         const data = res.data?.data || res.data;
         setProducts(data?.result || []);
         setMeta(data?.meta || { current: 1, pageSize: 20, total: 0, pages: 0 });
@@ -65,8 +65,20 @@ export function ListingsPanel() {
     }
   };
 
-  const updateLocalStock = (id: number, newStock: number) =>
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: newStock } : p)));
+  const updateLocalStock = (id: number, newStock: number, nextStatus?: string) =>
+    setProducts((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const derivedStatus =
+          nextStatus ??
+          (newStock <= 0 && p.status === 'active'
+            ? 'sold'
+            : newStock > 0 && p.status === 'sold'
+              ? 'active'
+              : p.status);
+        return { ...p, stock: newStock, status: derivedStatus };
+      }),
+    );
 
   const card = 'rounded-card bg-surface-card';
   const newButton =
@@ -177,7 +189,7 @@ export function ListingsPanel() {
                       <StockStepper
                         productId={product.id}
                         initialStock={Number(product.stock || 0)}
-                        onLocalChange={(s) => updateLocalStock(product.id, s)}
+                        onLocalChange={(s, st) => updateLocalStock(product.id, s, st)}
                       />
                     </td>
                     <td className="px-4 py-3">
@@ -265,7 +277,7 @@ function StockStepper({
 }: {
   productId: number;
   initialStock: number;
-  onLocalChange: (newStock: number) => void;
+  onLocalChange: (newStock: number, nextStatus?: string) => void;
 }) {
   const { toast } = useToast();
   const t = useTranslations('myProducts');
@@ -283,7 +295,12 @@ function StockStepper({
     onLocalChange(newStock);
     setSaving(true);
     try {
-      await productService.updateStock(productId, newStock);
+      const res = await productService.updateStock(productId, newStock, prev);
+      const updated = (res.data as any)?.data ?? res.data;
+      if (updated && typeof updated.stock === 'number') {
+        setStock(updated.stock);
+        onLocalChange(updated.stock, updated.status);
+      }
     } catch (err: any) {
       const msg = err.response?.data?.message;
       setStock(prev);
